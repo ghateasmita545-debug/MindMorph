@@ -1,3 +1,4 @@
 # MyProject-Demo
-trying to make my first repository.
+Trying to make my first repository.
+<br>
 Myself Asmita Ghate
