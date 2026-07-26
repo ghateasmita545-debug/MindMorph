@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindMorph – Imagine. Create. Interact.</title>
+  <meta name="description" content="College-level exhibition AI + 3D + Computer Vision + Voice project" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <!-- MediaPipe CDN fallback scripts for high-reliability in browser demo -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body class="dark-theme">
+
+  <!-- App Wrapper -->
+  <div id="app" class="app-layout">
+
+    <!-- Top Navigation / Header -->
+    <header class="app-header glass-panel">
+      <div class="brand-section">
+        <div class="logo-glow">
+          <i class="fa-solid fa-cube-sharp brand-icon"></i>
+        </div>
+        <div>
+          <h1 class="project-title">Mind<span class="gradient-text">Morph</span></h1>
+          <p class="project-subtitle">Imagine. Create. Interact.</p>
+        </div>
+      </div>
+
+      <!-- Live Status Indicators -->
+      <div class="status-bar">
+        <div class="status-chip" id="chip-ai">
+          <span class="status-dot green"></span>
+          <span class="chip-label">AI Engine: <strong id="ai-status">Local NLP</strong></span>
+        </div>
+        <div class="status-chip" id="chip-hand">
+          <span class="status-dot yellow" id="hand-status-dot"></span>
+          <span class="chip-label">Hand Tracking: <strong id="hand-status-text">Standby</strong></span>
+        </div>
+        <div class="status-chip" id="chip-voice">
+          <span class="status-dot blue" id="voice-status-dot"></span>
+          <span class="chip-label">Voice: <strong id="voice-status-text">Ready</strong></span>
+        </div>
+        <button id="exhibition-toggle" class="btn-exhibition" title="Toggle Clean Exhibition Mode">
+          <i class="fa-solid fa-expand"></i>
+          <span>Exhibition Mode</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area: 3D Viewport + Floating HUD Panels -->
+    <main class="main-viewport-container">
+
+      <!-- 3D Canvas Container -->
+      <div id="canvas-container">
+        <canvas id="three-canvas"></canvas>
+
+        <!-- Exhibition Welcome Overlay (Show on load / Exhibition Mode) -->
+        <div id="exhibition-banner" class="exhibition-overlay glass-panel fade-in">
+          <div class="exhibition-card">
+            <div class="exhibition-badge"><i class="fa-solid fa-sparkles"></i> AI Exhibition Demo</div>
+            <h2>Imagine Anything.</h2>
+            <p>Speak or type what you want to create, then use your hands to interact with it in 3D space.</p>
+            
+            <div class="quick-chips">
+              <span class="prompt-chip" data-command="Create a beautiful red rose">🌹 Red Rose</span>
+              <span class="prompt-chip" data-command="Create a glowing galaxy planet">🪐 Galaxy Planet</span>
+              <span class="prompt-chip" data-command="Create a bonsai tree">🌳 Bonsai Tree</span>
+              <span class="prompt-chip" data-command="Create a futuristic glowing flower">🌸 Neon Flower</span>
+              <span class="prompt-chip" data-command="Create a cyber sphere">🔮 Cyber Sphere</span>
+              <span class="prompt-chip" data-command="Create a sci-fi cube">🧊 Sci-Fi Cube</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3D Scene Controls Overlay (Top Left inside canvas) -->
+        <div class="scene-overlay-controls">
+          <button id="btn-toggle-grid" class="icon-btn-glass" title="Toggle Pedestal Grid">
+            <i class="fa-solid fa-border-all"></i>
+          </button>
+          <button id="btn-toggle-autorotate" class="icon-btn-glass" title="Toggle Auto Rotation">
+            <i class="fa-solid fa-rotate"></i>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Left / Right Side HUD Panels -->
+      <aside class="sidebar-hud left-hud glass-panel" id="sidebar-hud">
+        
+        <!-- Active Object Card -->
+        <section class="hud-card">
+          <h3 class="hud-title"><i class="fa-solid fa-shapes"></i> Active Object</h3>
+          <div class="object-info-grid">
+            <div class="info-row">
+              <span class="info-label">Object Type</span>
+              <span class="info-val highlight-val" id="obj-type-val">Procedural Rose</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Color</span>
+              <span class="info-val" id="obj-color-val">
+                <span class="color-preview-swatch" id="color-swatch" style="background-color: #ff2a5f;"></span>
+                <span id="color-hex-text">#FF2A5F</span>
+              </span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Scale Factor</span>
+              <span class="info-val" id="obj-scale-val">1.0x</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Position (X, Y, Z)</span>
+              <span class="info-val" id="obj-pos-val">0.0, 0.0, 0.0</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">3D Engine</span>
+              <span class="info-val">Three.js WebGL</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Command & AI Status Card -->
+        <section class="hud-card">
+          <h3 class="hud-title"><i class="fa-solid fa-brain"></i> AI Command Engine</h3>
+          <div class="command-history-box">
+            <span class="cmd-label">Latest Recognized Intent:</span>
+            <div id="last-command-text" class="cmd-text">"Create a beautiful red rose."</div>
+            <div id="parsed-actions-tags" class="action-tags-container">
+              <span class="action-tag create"><i class="fa-solid fa-plus"></i> CREATE: ROSE</span>
+              <span class="action-tag color"><i class="fa-solid fa-palette"></i> COLOR: RED</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Gesture Guide / Controls Cheat Sheet -->
+        <section class="hud-card gesture-guide-card">
+          <h3 class="hud-title"><i class="fa-solid fa-hand-pointer"></i> Gesture Controls</h3>
+          <ul class="gesture-list">
+            <li>
+              <span class="gesture-icon">☝️</span>
+              <div>
+                <strong>Index Finger</strong>
+                <p>Move object in 3D space</p>
+              </div>
+            </li>
+            <li>
+              <span class="gesture-icon">🖐️</span>
+              <div>
+                <strong>Move Hand Left/Right</strong>
+                <p>Rotate object horizontally</p>
+              </div>
+            </li>
+            <li>
+              <span class="gesture-icon">🤏</span>
+              <div>
+                <strong>Pinch (Thumb + Index)</strong>
+                <p>Zoom in / Zoom out scale</p>
+              </div>
+            </li>
+            <li>
+              <span class="gesture-icon">✋</span>
+              <div>
+                <strong>Open Palm</strong>
+                <p>Pause gesture control</p>
+              </div>
+            </li>
+            <li>
+              <span class="gesture-icon">✊</span>
+              <div>
+                <strong>Fist</strong>
+                <p>Reset object transform</p>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </aside>
+
+      <!-- Floating Webcam & Hand Detection Overlay Card (Top Right) -->
+      <div class="webcam-floating-card glass-panel" id="webcam-card">
+        <div class="webcam-card-header">
+          <span class="webcam-title"><i class="fa-solid fa-camera"></i> Hand Vision Feed</span>
+          <button id="toggle-webcam-btn" class="icon-btn-mini" title="Toggle Webcam">
+            <i class="fa-solid fa-power-off"></i>
+          </button>
+        </div>
+
+        <div class="webcam-preview-wrapper">
+          <!-- Hidden source video tag -->
+          <video id="webcam-video" autoplay playsinline muted></video>
+          <!-- Canvas for MediaPipe skeletal landmark rendering -->
+          <canvas id="hand-canvas"></canvas>
+          <!-- Stream overlay status -->
+          <div id="webcam-placeholder" class="webcam-placeholder">
+            <i class="fa-solid fa-video-slash"></i>
+            <span>Click to Enable Webcam</span>
+          </div>
+        </div>
+
+        <!-- Gesture Status Badge -->
+        <div class="gesture-badge-container">
+          <span class="badge-label">Detected Gesture:</span>
+          <div id="gesture-badge" class="gesture-badge idle">
+            <i class="fa-solid fa-hand" id="gesture-badge-icon"></i>
+            <span id="gesture-badge-text">No Hand Detected</span>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Bottom Floating Interactive Control Bar -->
+    <footer class="control-bar-wrapper">
+      <div class="control-bar glass-panel">
+        
+        <!-- Voice Input Mic Button -->
+        <button id="mic-btn" class="mic-button" title="Click to speak command">
+          <i class="fa-solid fa-microphone" id="mic-icon"></i>
+          <span class="mic-pulse-ring"></span>
+        </button>
+
+        <!-- Command Text Input Form -->
+        <form id="command-form" class="command-form-container">
+          <div class="input-glow-wrapper">
+            <i class="fa-solid fa-wand-magic-sparkles input-icon"></i>
+            <input 
+              type="text" 
+              id="command-input" 
+              placeholder='Try: "Create a blue planet" or "Make it bigger and move right"' 
+              autocomplete="off"
+            />
+          </div>
+          <button type="submit" id="create-btn" class="btn-primary-neon">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span>Create</span>
+          </button>
+        </form>
+
+        <!-- Reset & Actions -->
+        <div class="control-actions">
+          <button id="reset-btn" class="btn-secondary-glass" title="Reset object transform and scene">
+            <i class="fa-solid fa-rotate-left"></i>
+            <span>Reset</span>
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+  </div>
+
+  <!-- Main JavaScript Bundle -->
+  <script type="module" src="/main.js"></script>
+</body>
+</html>
